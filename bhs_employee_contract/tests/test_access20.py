@@ -61,7 +61,7 @@ class TestAccess20(ContractCommon):
             self.env['hr.version'].with_user(self.ml_user).create({'name': 'ECM ML new'})
 
     def test_ml_without_employee_sees_nothing(self):
-        lonely = self._user('ecm_ml_lonely', 'base.group_user,bhs_secure_access_manager.bhs_ml')
+        lonely = self._user('ecm_ml_lonely', 'base.group_user,bhs_access.bhs_ml')
         self.assertFalse(self._visible(lonely))
 
     def test_ml_cannot_read_employee_type(self):

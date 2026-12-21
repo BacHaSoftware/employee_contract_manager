@@ -3,7 +3,7 @@
 
 {
     'name': 'Employee Contract Manager',
-    'version': '20.0.1.0.3',
+    'version': '20.0.1.0.4',
     'category': 'HR',
     'sequence': 335,
     'summary': "Distinguish contract is gross or net and warn employees whose contracts are about to expire.",
@@ -12,7 +12,7 @@
         and warn employees whose contracts are about to expire.
     """,
     'website': 'https://bachasoftware.com',
-    'depends': ['hr', 'hr_holidays', 'bhs_secure_access_manager'],
+    'depends': ['hr', 'hr_holidays', 'bhs_access'],
     "author": "Bac Ha Software",
     'data': [
         'data/auto_notice_contract_about_expire.xml',

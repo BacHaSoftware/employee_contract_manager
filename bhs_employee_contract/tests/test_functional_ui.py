@@ -16,7 +16,7 @@ APPS: list[str] = ['hr.menu_hr_root']
 ROLES = {
     'click_ecm_admin': ['base.group_user', 'base.group_system', 'hr.group_hr_manager'],
     'click_ecm_hr_manager': ['base.group_user', 'hr.group_hr_manager'],
-    'click_ecm_ml': ['base.group_user', 'bhs_secure_access_manager.bhs_ml'],
+    'click_ecm_ml': ['base.group_user', 'bhs_access.bhs_ml'],
     'click_ecm_trainee_mgr': ['base.group_user', f'{MODULE}.group_hr_trainee_contract_manager'],
 }
 TZ = 'Asia/Ho_Chi_Minh'
@@ -93,7 +93,7 @@ class TestContractTours(ClickbotMixin, HttpCase):
                         'bhs_ecm_hr_manager_contracts_tour', login=manager.login)
 
     def test_ml_contract_list_own_subtree(self):
-        ml_user = self._make_user('tour_ecm_ml', ['base.group_user', 'bhs_secure_access_manager.bhs_ml'])
+        ml_user = self._make_user('tour_ecm_ml', ['base.group_user', 'bhs_access.bhs_ml'])
         self._seed_data(ml_user=ml_user)
         # reached by clicking Employees > Contracts > Employee Contracts
         self.start_tour('/odoo', 'bhs_ecm_ml_contracts_tour', login=ml_user.login)
