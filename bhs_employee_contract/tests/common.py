@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Shared fixtures for the employee contract tests (Odoo 20).
 
-Roles: admin, HR manager, HR officer, M&L (bhs_access.bhs_ml, not HR), trainee contract manager,
+Roles: admin, HR manager, HR officer, M&L (bhs_secure_access_manager.bhs_ml, not HR), trainee contract manager,
 plain internal user and portal user.
 
 Employees (one hr.version each, created by hr.employee.create):
@@ -17,7 +17,7 @@ from odoo.tests import TransactionCase, new_test_user
 from odoo.tools.safe_eval import safe_eval
 
 MODULE = 'bhs_employee_contract'
-ML_GROUP = 'bhs_access.bhs_ml'
+ML_GROUP = 'bhs_secure_access_manager.bhs_ml'
 TRAINEE_GROUP = f'{MODULE}.group_hr_trainee_contract_manager'
 
 

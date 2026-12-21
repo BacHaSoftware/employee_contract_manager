@@ -94,13 +94,13 @@
             <!-- The module menus are reachable by the M&amp;L and trainee manager roles: hide the filters whose fields
                  these roles cannot read (clicking them raised an AccessError). -->
             <xpath expr="//filter[@name='running_contract']" position="attributes">
-                <attribute name="groups">hr.group_hr_user,bhs_access.bhs_ml</attribute>
+                <attribute name="groups">hr.group_hr_user,bhs_secure_access_manager.bhs_ml</attribute>
             </xpath>
             <xpath expr="//filter[@name='expired_contracts']" position="attributes">
-                <attribute name="groups">hr.group_hr_user,bhs_access.bhs_ml</attribute>
+                <attribute name="groups">hr.group_hr_user,bhs_secure_access_manager.bhs_ml</attribute>
             </xpath>
             <xpath expr="//filter[@name='future_contracts']" position="attributes">
-                <attribute name="groups">hr.group_hr_user,bhs_access.bhs_ml</attribute>
+                <attribute name="groups">hr.group_hr_user,bhs_secure_access_manager.bhs_ml</attribute>
             </xpath>
             <xpath expr="//filter[@name='active_employees']" position="attributes">
                 <attribute name="groups">hr.group_hr_user</attribute>
@@ -146,11 +146,11 @@
         <field name="name">Employee Contracts (Filtered)</field>
         <field name="model_id" ref="hr.model_hr_version"/>
         <!-- Odoo 20: a server action without groups needs write access on its model; M&amp;L only reads -->
-        <field name="group_ids" eval="[(6, 0, [ref('hr.group_hr_manager'), ref('bhs_access.bhs_ml')])]"/>
+        <field name="group_ids" eval="[(6, 0, [ref('hr.group_hr_manager'), ref('bhs_secure_access_manager.bhs_ml')])]"/>
         <field name="state">code</field>
         <field name="code">
 action = env.ref('bhs_employee_contract.hr_contract_history_view_list_action').sudo().read()[0]
-if not env.user.has_group('hr.group_hr_manager') and env.user.has_group('bhs_access.bhs_ml'):
+if not env.user.has_group('hr.group_hr_manager') and env.user.has_group('bhs_secure_access_manager.bhs_ml'):
     action['domain'] = [('bhs_is_trainee', '=', False), ('employee_id', 'child_of', env.user.employee_id.id)]
 action_id = action
         </field>
@@ -160,7 +160,7 @@ action_id = action
          the M&amp;L and trainee manager roles. Plain employees do not see it. -->
     <menuitem id="hr_menu_contracts_root" name="Contracts"
               parent="hr.menu_hr_root" sequence="2"
-              groups="hr.group_hr_manager,bhs_access.bhs_ml,bhs_employee_contract.group_hr_trainee_contract_manager"/>
+              groups="hr.group_hr_manager,bhs_secure_access_manager.bhs_ml,bhs_employee_contract.group_hr_trainee_contract_manager"/>
 
     <menuitem id="hr_menu_trainee_contract" name="Trainee Contracts"
               action="hr_trainee_contract_history_view_list_action"
@@ -170,7 +170,7 @@ action_id = action
     <menuitem id="hr_menu_contract" name="Employee Contracts"
               action="action_server_hr_employee_contract_filtered"
               parent="hr_menu_contracts_root" sequence="8"
-              groups="hr.group_hr_manager,bhs_access.bhs_ml"/>
+              groups="hr.group_hr_manager,bhs_secure_access_manager.bhs_ml"/>
 
     <record id="bhs_hr_contract_history_view_contract_type_search" model="ir.ui.view">
         <field name="name">bhs.hr.contract.history.contract.type.search</field>
