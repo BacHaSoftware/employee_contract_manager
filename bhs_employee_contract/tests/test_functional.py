@@ -2,12 +2,14 @@
 """Business behaviour of the module on Odoo 20: menus/actions per role, computed fields, search filters, views and
 the expiry notification cron."""
 from datetime import timedelta
+from html import unescape
 from unittest.mock import patch
 
 from lxml import etree
 
 from odoo import fields
 from odoo.addons.mail.tests.common import MockEmail
+from odoo.addons.mail.tools.discuss import Store
 from odoo.tests import Form, freeze_time, tagged
 from odoo.tools.safe_eval import safe_eval
 
@@ -110,6 +112,25 @@ class TestFunctional(ContractCommon, MockEmail):
         self.assertEqual(self.sub_version.days_left, 100)
         self.assertEqual(self.other_version.days_left, 0)
         self.assertEqual(self.sub_version.salary_type, 'net')
+
+    def test_days_left_blank_for_open_ended_contract(self):
+        """days_left is an integer (never empty): the views hide it on contracts without end date, for every role
+        that opens them."""
+        ends_today = self._employee('ECM Ends Today', contract_date_start=self.today - timedelta(days=30),
+                                    contract_date_end=self.today, employee_type_id=self.trainee_type.id).version_id
+        for user in (self.hr_manager, self.trainee_manager):
+            for xmlid, view_type in (('hr.hr_version_list_view', 'list'), ('hr.hr_contract_template_list_view', 'list'),
+                                     (f'{MODULE}.hr_contract_form_view', 'form')):
+                arch = etree.fromstring(self.env['hr.version'].with_user(user).get_view(
+                    self.env.ref(xmlid).id, view_type)['arch'])
+                node = arch.xpath("//field[@name='days_left']")[0]
+                names = [name for name in ('days_left', 'bhs_open_ended') if name in self.env['hr.version']._fields]
+                for version, blank in ((self.trainee_version, True), (ends_today, False)):
+                    with self.subTest(user=user.login, view=xmlid, blank=blank):
+                        values = version.with_user(user).read(names)[0]
+                        self.assertEqual(values['days_left'], 0)
+                        self.assertEqual(bool(safe_eval(node.get('invisible') or 'False', dict(values))), blank)
+                        self.assertFalse(safe_eval(arch.get('decoration-danger') or 'False', dict(values)))
 
     def test_bhs_is_trainee(self):
         self.assertTrue(self.trainee_version.bhs_is_trainee)
@@ -223,7 +244,7 @@ class TestFunctional(ContractCommon, MockEmail):
             cron.ir_actions_server_id.with_user(cron.user_id).run()
 
     def _notices(self, version):
-        return self.env['mail.message'].search([('model', '=', 'hr.version'), ('res_id', '=', version.id),
+        return self.env['mail.message'].search([('model', '=', 'hr.version'), ('res_id', 'in', version.ids),
                                                 ('subject', 'ilike', 'about to expire')])
 
     def test_cron_notifies_contract_about_to_expire(self):
@@ -244,6 +265,45 @@ class TestFunctional(ContractCommon, MockEmail):
         self.assertIn('ECM Expiring', notice.body)
         notified = notice.notification_ids.res_partner_id
         self.assertEqual(notified, responsible.partner_id | boss_user.partner_id)
+
+    def test_expiry_notice_title(self):
+        """The notice is titled "Employee X's contract" in Discuss and in the e-mail, not with the version date."""
+        inbox_user = self._user('ecm_inbox', 'base.group_user,hr.group_hr_user')
+        inbox_user.notification_type = 'inbox'
+        self.sub_version.hr_responsible_id = inbox_user  # the manager of sub_emp (M&L user) is notified by e-mail
+        self.env.company.write({'email': 'hr@example.com', 'contract_expiration_notice_period': 7})
+        other = self._employee('ECM Other Expiring', contract_date_start=self.today - timedelta(days=30),
+                               contract_date_end=self.sub_version.contract_date_end).version_id
+        other.hr_responsible_id = inbox_user
+        version_name = self.sub_version.display_name
+        self._run_cron(self.sub_version.contract_date_end - timedelta(days=5))
+        title = "Employee ECM Sub's contract"
+        # both notices in one payload, as the Notifications page loads them
+        store = Store().add(self._notices(self.sub_version | other).with_user(inbox_user), '_store_message_fields',
+                            fields_params={'inbox_fields': True})
+        threads = [thread for thread in store.as_dict()['mail.thread'] if thread['model'] == 'hr.version']
+        self.assertEqual({thread['id']: thread['display_name'] for thread in threads},
+                         {self.sub_version.id: title, other.id: "Employee ECM Other Expiring's contract"})
+        self.assertEqual(len(self._new_mails), 1)  # queued by the cron
+        self.assertRegex(unescape(self._new_mails.body_html), rf'{title}(?! (is about|will expire))')
+        # the name of the version itself (employee form, version list) does not change
+        self.assertEqual(self.sub_version.display_name, version_name)
+        self.assertNotEqual(version_name, title)
+
+    def test_message_list_with_message_without_document(self):
+        """A contract message without res_id does not break the messages listed with it."""
+        self.env.company.contract_expiration_notice_period = 7
+        self._run_cron(self.sub_version.contract_date_end - timedelta(days=5))
+        notice = self._notices(self.sub_version)
+        others = self.env['mail.message'].create([
+            {'model': 'hr.version', 'res_id': False, 'body': 'No document'},
+            {'body': 'No model'},
+        ])
+        for messages in (others[0], others[0] | notice | others[1]):
+            store = Store().add(messages, '_store_message_fields', fields_params={'inbox_fields': True}).as_dict()
+            self.assertEqual({message['id'] for message in store['mail.message']}, set(messages.ids))
+        titles = {thread['id']: thread.get('display_name') for thread in store['mail.thread']}
+        self.assertEqual(titles[self.sub_version.id], "Employee ECM Sub's contract")
 
     def test_cron_skips_contract_far_from_end(self):
         self.env.company.contract_expiration_notice_period = 7

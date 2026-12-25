@@ -3,7 +3,7 @@
 
 {
     'name': 'Employee Contract Manager',
-    'version': '20.0.1.0.3',
+    'version': '20.0.1.0.4',
     'category': 'HR',
     'sequence': 335,
     'summary': "Distinguish contract is gross or net and warn employees whose contracts are about to expire.",

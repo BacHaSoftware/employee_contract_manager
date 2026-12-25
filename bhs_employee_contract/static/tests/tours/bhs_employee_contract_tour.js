@@ -6,6 +6,7 @@ import { stepUtils } from "@web_tour/tour_utils";
  * Rows are matched by employee name.
  */
 const row = (name) => `.o_list_view .o_data_row:contains("${name}")`;
+const daysLeft = (name, days) => `${row(name)} td[name=days_left]:text(${days})`;
 const noRow = (name) => `.o_list_view:not(:has(.o_data_row:contains("${name}")))`;
 
 registry.category("web_tour.tours").add("bhs_ecm_hr_manager_contracts_tour", {
@@ -19,6 +20,18 @@ registry.category("web_tour.tours").add("bhs_ecm_hr_manager_contracts_tour", {
         { content: "Other running contract listed", trigger: row("ECM Tour Other Dan") },
         { content: "Trainee contracts are not listed", trigger: noRow("ECM Tour Trainee Eve") },
         { content: "Expired contract not listed by default", trigger: noRow("ECM Tour Expired Fay") },
+        { content: "Contract with an end date: days", trigger: daysLeft("ECM Tour Sub Bob", "20") },
+        { content: "Contract ending today: 0", trigger: daysLeft("ECM Tour Today Gus", "0") },
+        {
+            content: "Open-ended contract: blank and not red",
+            trigger: row("ECM Tour Other Dan"),
+            run() {
+                const cell = this.anchor.querySelector("td[name=days_left]");
+                if (cell.textContent.trim() || this.anchor.classList.contains("text-danger")) {
+                    throw new Error(`Days left of an open-ended contract: "${cell.textContent}"`);
+                }
+            },
+        },
         {
             content: "Open the search options",
             trigger: ".o_searchview_dropdown_toggler",

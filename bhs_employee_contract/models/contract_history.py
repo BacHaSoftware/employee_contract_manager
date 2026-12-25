@@ -12,6 +12,8 @@ class Contract(models.Model):
     # compute_sudo: the list views of the module show days_left to roles that cannot read contract_date_end
     # (trainee contract manager); record access still applies to the contract itself.
     days_left = fields.Integer('Days left', compute="_compute_days_left", compute_sudo=True)
+    # An integer field is never empty: the views hide days_left on contracts without end date.
+    bhs_open_ended = fields.Boolean('Open-ended Contract', compute='_compute_days_left', compute_sudo=True)
     salary_type = fields.Selection([
         ('net', 'NET'),
         ('gross', 'GROSS')],
@@ -45,6 +47,7 @@ class Contract(models.Model):
     def _compute_days_left(self):
         for rec in self:
             rec.days_left = 0
+            rec.bhs_open_ended = not rec.contract_date_end
             if rec.contract_date_end:
                 diff = (rec.contract_date_end - fields.Date.today()).days
                 rec.days_left = diff
@@ -106,6 +109,9 @@ class Contract(models.Model):
         # contracts that already ended are not "about to expire"
         return 0 <= diff <= con.employee_id.company_id.contract_expiration_notice_period
 
+    def _bhs_contract_title(self):
+        return _("Employee %s's contract", self.employee_id.name)
+
     def _bhs_send_expiry_notice(self):
         self.ensure_one()
         con = self
@@ -124,4 +130,5 @@ class Contract(models.Model):
         values['partner_ids'] = [pid for pid in values['partner_ids'] if pid]
         message = self.env['mail.message'].create(values)
         # Odoo 20: _notify_thread(message, **kwargs), recipients are read from the message
-        con._notify_thread(message)
+        # force_record_name: e-mail and push; mail_message.py sets the same title in Discuss
+        con._notify_thread(message, force_record_name=con._bhs_contract_title())

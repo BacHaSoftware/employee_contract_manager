@@ -9,7 +9,8 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='contract_date_start']" position="after">
                 <field name="contract_date_end" optional="show"/>
-                <field name="days_left" optional="hide"/>
+                <field name="bhs_open_ended" column_invisible="1"/>
+                <field name="days_left" optional="hide" invisible="bhs_open_ended"/>
                 <field name="employee_type_id" optional="hide" groups="hr.group_hr_manager"/>
             </xpath>
             <xpath expr="//list" position="attributes">
@@ -29,7 +30,8 @@
                     <field name="name"/>
                     <field name="contract_date_start" string="Start Date"/>
                     <field name="contract_date_end" string="End Date"/>
-                    <field name="days_left"/>
+                    <field name="bhs_open_ended" invisible="1"/>
+                    <field name="days_left" invisible="bhs_open_ended"/>
                     <field name="wage"/>
                 </group>
             </form>
@@ -49,7 +51,8 @@
             <xpath expr="//field[@name='wage']" position="after">
                 <field name="contract_date_start" string="Start Date"/>
                 <field name="contract_date_end" string="End Date"/>
-                <field name="days_left"/>
+                <field name="bhs_open_ended" column_invisible="1"/>
+                <field name="days_left" invisible="bhs_open_ended"/>
             </xpath>
             <xpath expr="//list" position="attributes">
                 <attribute name="decoration-danger">0 &lt; days_left &lt; 30</attribute>

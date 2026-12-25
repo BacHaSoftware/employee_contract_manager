@@ -113,3 +113,8 @@ msgstr "ngày"
 #: model_terms:ir.ui.view,arch_db:bhs_employee_contract.hr_leave_view_kanban_inherit
 msgid "hours"
 msgstr "giờ"
+
+#. module: bhs_employee_contract
+#: model:ir.model.fields,field_description:bhs_employee_contract.field_hr_version__bhs_open_ended
+msgid "Open-ended Contract"
+msgstr "Hợp đồng không xác định thời hạn"

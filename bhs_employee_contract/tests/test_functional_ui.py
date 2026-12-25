@@ -54,6 +54,7 @@ class ClickbotMixin:
         self._employee('ECM Tour Trainee Carl', contract_date_start=start, parent_id=lead.id,
                        employee_type_id=trainee.id)
         self._employee('ECM Tour Other Dan', contract_date_start=start)
+        self._employee('ECM Tour Today Gus', contract_date_start=start, contract_date_end=today)
         self._employee('ECM Tour Trainee Eve', contract_date_start=start, employee_type_id=trainee.id)
         fay = self._employee('ECM Tour Expired Fay', contract_date_start=today - timedelta(days=400),
                              contract_date_end=today - timedelta(days=5))
